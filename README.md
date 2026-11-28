@@ -10,7 +10,13 @@ shipments to chase, which lanes are slipping, and what to reorder first.
 **Live demo:** [supply-chain-command-center.onrender.com](https://supply-chain-command-center.onrender.com). It runs on
 Render's free plan, which sleeps when nobody is using it, so the first visit can take about a minute to load.
 
+**Data policy:** The public demo uses synthetic sample data only. Do not upload or process real or anonymized
+operational/customer data. The public demo is read-only: Data Import, Undo and Restore sample data are turned off,
+and the server refuses every write.
+
 ![Demo: the dashboard at 85.6% on-time, the Top alerts list ranked by money at risk, then Data Import tries a sample carrier file, asks what “Arrived” means, shows on-time moving to 91.0% and imports 480 shipments](docs/screenshots/demo.gif)
+
+*The GIF illustrates the application using synthetic sample data. The public demo does not offer Data Import.*
 
 ![Dashboard at 1440px: on-time delivery rate, the lane map and the figures that need attention](docs/screenshots/home-1440.jpg)
 
@@ -24,12 +30,13 @@ Render's free plan, which sleeps when nobody is using it, so the first visit can
 | Routes | Which lanes to raise with the carrier: share of late shipments and average cost per lane. |
 | Analytics | Whether things are getting better: on-time vs delayed by month, shipping cost over time, inventory value and turnover. |
 | Alerts | What to fix first: every problem in one list, Critical first, each linked to the record behind it. |
-| Data Import | How the picture changes with your own data: drop a shipments or inventory file, answer what SCC cannot settle on its own, then use it, or undo it. |
+| Data Import | Development mode only, with synthetic sample files: how SCC reads an unfamiliar export. On the public demo the page shows the data policy notice instead. |
 
-## Try it in 3 clicks
+## Data Import in development mode
 
-1. Open **Data Import** and click **No file? Try one.** SCC builds a carrier's own export (480 shipments, other
-   column names, three date styles, `$` amounts) and reads it.
+1. Run SCC in development mode (`npm run dev`, see [Run locally](#run-locally)), open **Data Import** and click
+   **No file? Try one.** SCC builds a synthetic carrier export (480 shipments, other column names, three date
+   styles, `$` amounts) and reads it.
 2. It asks one question: what the carrier's word "Arrived" means. Click **In transit**.
 3. It says "480 shipments. Ready." and how the on-time rate moves. Click **Use this data**, then **Open Dashboard**:
    on-time delivery moves from 85.6% to 91.0%, and delayed shipments from 73 to 50.
@@ -37,18 +44,19 @@ Render's free plan, which sleeps when nobody is using it, so the first visit can
 **What I fixed** lists what SCC read on its own. To go back, click **Undo** right after the import, or
 **Restore sample data** under **More** at any time.
 
-The online demo shares one copy of the data between all visitors, so the figures can differ from the screenshots if
-someone has just imported a file; **Restore sample data** brings the sample back, and the sample also refreshes
-itself every day.
+Use only the synthetic sample files. Do not upload or process real or anonymized operational/customer data. On the
+public demo, Data Import, Undo and Restore sample data are not available.
 
 ![Data Import after one answer: 480 shipments ready, the effect on the on-time rate, and what SCC fixed on its own](docs/screenshots/import-ready-1440.jpg)
+
+*Synthetic sample data.*
 
 ## How it works
 
 - **Stack.** React and TypeScript in the browser, built with Vite. A small Node.js server (`node:http`, no
   framework) keeps the data in memory and serves a JSON API. Charts and the map are hand-written SVG. The only
   runtime dependencies are React and two self-hosted fonts.
-- **Import.** The browser reads the file (CSV, TSV, TXT or gzip), matches its columns to the fields SCC needs and
+- **Import (development mode only, synthetic sample files).** The browser reads the file (CSV, TSV, TXT or gzip), matches its columns to the fields SCC needs and
   reads each date column in its own format. What it cannot settle (an ambiguous status word, a date column that
   reads two ways) it asks, one question at a time; it never guesses. The server checks every row again. If any row
   fails, nothing is imported, and the rows to fix can be downloaded. One import can be undone.
@@ -113,6 +121,9 @@ npm run build
 npm start
 ```
 
+A production build is read-only, like the public demo: the server refuses every write (Data Import, Undo, Restore
+sample data).
+
 To use another port: `PORT=4000 npm start` (macOS, Linux), `$env:PORT=4000; npm start` (PowerShell) or
 `set "PORT=4000" && npm start` (Windows cmd).
 
@@ -122,7 +133,7 @@ To use another port: `PORT=4000 npm start` (macOS, Linux), `$env:PORT=4000; npm 
 | `HOST` | `127.0.0.1` | Address to listen on |
 | `SCC_SEED` | `42` | Seed for the sample data |
 | `SCC_TODAY` | today | Fixes "today" (`YYYY-MM-DD`) |
-| `SCC_MAX_UPLOAD_BYTES` | `2097152` | Largest accepted upload |
+| `SCC_MAX_UPLOAD_BYTES` | `2097152` | Largest accepted upload (development mode) |
 | `SCC_PUBLIC_HOST` | (none) | Public hostname of a hosted demo |
 
 Tests:
@@ -164,6 +175,10 @@ lô nào cần theo sát, tuyến nào đang trễ, và mặt hàng nào cần �
 **Bản demo:** [supply-chain-command-center.onrender.com](https://supply-chain-command-center.onrender.com). Demo chạy
 trên gói miễn phí của Render, server ngủ khi không có ai dùng nên lần mở đầu có thể mất khoảng 1 phút.
 
+**Chính sách dữ liệu:** Bản demo công khai chỉ dùng dữ liệu mẫu tổng hợp. Không tải lên hay xử lý dữ liệu vận
+hành/khách hàng thật hoặc đã ẩn danh. Bản demo công khai chỉ cho xem: Data Import, Undo và Restore sample data đã
+tắt, và server từ chối mọi thao tác ghi.
+
 Ảnh chụp màn hình nằm ở phần tiếng Anh phía trên và trong thư mục [docs/screenshots](docs/screenshots).
 
 ## Ứng dụng làm gì
@@ -176,12 +191,13 @@ trên gói miễn phí của Render, server ngủ khi không có ai dùng nên l
 | Routes | Tuyến nào cần trao đổi với hãng vận chuyển: tỷ lệ lô trễ và chi phí trung bình của từng tuyến. |
 | Analytics | Tình hình có đang tốt lên không: đúng hẹn và trễ theo tháng, chi phí vận chuyển theo thời gian, giá trị và vòng quay tồn kho. |
 | Alerts | Sửa gì trước: mọi vấn đề trong một danh sách, Critical đứng đầu, mỗi dòng dẫn tới bản ghi gốc. |
-| Data Import | Bức tranh thay đổi ra sao với dữ liệu của bạn: thả file lô hàng hoặc tồn kho, trả lời những gì SCC không tự quyết được, rồi dùng dữ liệu đó, hoặc hoàn tác. |
+| Data Import | Chỉ có ở chế độ development, với các file mẫu tổng hợp: cách SCC đọc một file xuất lạ. Trên bản demo công khai, trang này chỉ hiện thông báo chính sách dữ liệu. |
 
-## Dùng thử trong 3 bước
+## Data Import ở chế độ development
 
-1. Mở **Data Import** và bấm **No file? Try one.** SCC tạo một file xuất từ hãng vận chuyển (480 lô, tên cột khác,
-   ba kiểu ngày, số tiền có `$`) rồi đọc nó.
+1. Chạy SCC ở chế độ development (`npm run dev`, xem phần [Chạy trên máy](#chạy-trên-máy)), mở **Data Import** và
+   bấm **No file? Try one.** SCC tạo một file xuất tổng hợp của hãng vận chuyển (480 lô, tên cột khác, ba kiểu
+   ngày, số tiền có `$`) rồi đọc nó.
 2. SCC hỏi đúng một câu: chữ "Arrived" của hãng nghĩa là gì. Bấm **In transit**.
 3. SCC báo "480 shipments. Ready." và tỷ lệ đúng hẹn sẽ đổi ra sao. Bấm **Use this data**, rồi **Open Dashboard**:
    tỷ lệ giao đúng hẹn đổi từ 85,6% thành 91,0%, số lô trễ từ 73 còn 50.
@@ -189,15 +205,15 @@ trên gói miễn phí của Render, server ngủ khi không có ai dùng nên l
 **What I fixed** liệt kê những gì SCC tự đọc được. Muốn quay lại, bấm **Undo** ngay sau khi nhập, hoặc
 **Restore sample data** trong **More** bất cứ lúc nào.
 
-Bản demo online dùng chung một bộ dữ liệu cho mọi người xem, nên số liệu có thể khác ảnh nếu ai đó vừa import file;
-bấm **Restore sample data** để về dữ liệu mẫu, và dữ liệu mẫu cũng tự làm mới mỗi ngày.
+Chỉ dùng các file mẫu tổng hợp. Không tải lên hay xử lý dữ liệu vận hành/khách hàng thật hoặc đã ẩn danh. Trên bản
+demo công khai không có Data Import, Undo và Restore sample data.
 
 ## Cách hoạt động
 
 - **Công nghệ.** Giao diện React và TypeScript, build bằng Vite. Một server Node.js nhỏ (`node:http`, không dùng
   framework) giữ dữ liệu trong bộ nhớ và trả về JSON API. Biểu đồ và bản đồ được vẽ bằng SVG tự viết. Thư viện
   chạy thực tế chỉ có React và hai font tự host.
-- **Nhập dữ liệu.** Trình duyệt đọc file (CSV, TSV, TXT hoặc gzip), ghép các cột với trường SCC cần và đọc mỗi cột
+- **Nhập dữ liệu (chỉ ở chế độ development, file mẫu tổng hợp).** Trình duyệt đọc file (CSV, TSV, TXT hoặc gzip), ghép các cột với trường SCC cần và đọc mỗi cột
   ngày theo kiểu riêng của nó. Điều gì không tự quyết được (một chữ trạng thái mơ hồ, một cột ngày đọc được hai
   cách) thì SCC hỏi, mỗi lần một câu; không bao giờ đoán. Server kiểm tra lại từng dòng. Chỉ cần một dòng sai là không
   có gì được nhập, và có thể tải về các dòng cần sửa. Lần nhập gần nhất có thể hoàn tác.
@@ -246,7 +262,8 @@ npm ci
 npm run dev
 ```
 
-Mở http://127.0.0.1:3000. Bản production: `npm run build` rồi `npm start`. Test: `npm test` và
+Mở http://127.0.0.1:3000. Bản production: `npm run build` rồi `npm start`; bản này chỉ cho xem, server từ chối mọi
+thao tác ghi, giống bản demo công khai. Test: `npm test` và
 `npm run typecheck`. Test trình duyệt cần cài Playwright và Chromium riêng (lệnh ở phần
 [Run locally](#run-locally)). Đưa demo lên mạng: [docs/DEPLOY.md](docs/DEPLOY.md).
 

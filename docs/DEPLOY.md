@@ -39,15 +39,17 @@ Every push to `main` redeploys the service automatically.
 
 ## Demo limits
 
-- **One shared copy of the data.** Data lives in the server's memory, and every visitor sees the same copy. If
-  someone imports a file, everyone sees the imported data until someone clicks **Restore sample data** on
-  Data Import, or the server restarts.
+- **Read-only, synthetic sample data only.** The deployed demo runs in production mode, which is read-only: the
+  server refuses every write (Data Import, Undo, Restore sample data) with `403 MUTATIONS_DISABLED`, and the Data
+  Import page shows only the data policy notice. Do not upload or process real or anonymized operational/customer
+  data. Data Import works only in development mode (`npm run dev`), with synthetic sample files.
+- **One shared copy of the data.** Data lives in the server's memory, and every visitor sees the same copy of
+  the sample data.
 - **The server sleeps.** A free service stops after 15 minutes without visits. The next visit wakes it, which
   takes about a minute, so the first page load is slow.
 - **Every start resets the data.** Waking up, redeploying or restarting rebuilds the sample data with seed 42.
-  Imported data is not kept.
 - **The sample refreshes each day.** The first visit of a new day rebuilds the sample data for that day, so its
-  dates stay current. Imported data stays as it is until the server restarts.
+  dates stay current.
 - **Dates follow the calendar.** "Today" is the server's current date, so the sample shipments move with real
   time. To freeze the dates, set `SCC_TODAY` (format `YYYY-MM-DD`) under *Environment* on the service.
 - **Monthly hours.** Render gives each workspace 750 free instance hours per month, enough for one service
@@ -60,7 +62,6 @@ Every push to `main` redeploys the service automatically.
 - **The page shows "This server does not respond to that Host."** The server only answers on its own
   hostname. Render sets that hostname for you. If you add a custom domain, set `SCC_PUBLIC_HOST` to that exact
   domain (for example `scc.example.com`) under *Environment*. Only one public hostname is accepted at a time.
-- **Upload limit.** Files up to 2 MB are accepted (`SCC_MAX_UPLOAD_BYTES`).
 
 ## Check the same commands on your machine
 

@@ -61,10 +61,10 @@ describe('api', () => {
     await server.close();
   });
 
-  it('GET /api/health returns 200 { status: "ok" }', async () => {
+  it('GET /api/health returns 200 { status: "ok", mutations: "enabled" } (test mode)', async () => {
     const res = await fetch(`${server.url}/api/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok' });
+    expect(await res.json()).toEqual({ status: 'ok', mutations: 'enabled' });
   });
 
   it('rejects a request with a foreign Host header (421, R-11: DNS rebinding)', async () => {

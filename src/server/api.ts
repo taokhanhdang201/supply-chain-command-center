@@ -12,6 +12,7 @@ import type { ColumnMap } from '../shared/csv/importCommon';
 import { COLUMN_MAP_HEADER, parseColumnMapHeader } from '../shared/mapping/columnMapHeader';
 import { DEFAULT_INGEST_LIMITS, type IngestLimits } from './ingestLimits';
 import { HttpError, assertSameOriginMutation, decodeUtf8Strict, readBody, sanitizeFilename, sendError, sendJson } from './http';
+import { MUTATIONS_DISABLED_MESSAGE } from '../shared/demoPolicy';
 
 export interface ApiDeps {
   config: AppConfig;
@@ -29,6 +30,16 @@ export interface ApiDeps {
 type Handler = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<void>;
 
 const IMPORT_PREFIX = '/api/import/';
+
+/** D1: the only server modes that accept writes (`npm run dev` and the tests). Default-deny: production, and any other or
+ *  missing mode, refuses every non-read method on `/api/*`. `mode` comes only from the `--dev` CLI flag (config.ts). */
+const MUTATION_MODES: ReadonlySet<unknown> = new Set(['development', 'test']);
+const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
+
+/** Whether this server accepts writes (Import, Reset, Undo). Reported by `GET /api/health` so the client can fail closed. */
+export function mutationsEnabled(config: Pick<AppConfig, 'mode'>): boolean {
+  return MUTATION_MODES.has(config.mode);
+}
 
 /** Creates the `/api/*` request handler. */
 export function createApiHandler(deps: ApiDeps): Handler {
@@ -154,11 +165,17 @@ export function createApiHandler(deps: ApiDeps): Handler {
     const method = req.method ?? 'GET';
 
     try {
+      // D1 mutation guard: first, before the daily sample refresh, any routing and any read of the body. Nothing changes.
+      if (!READ_METHODS.has(method) && !mutationsEnabled(deps.config)) {
+        res.setHeader('Connection', 'close'); // the unread body is never drained
+        throw new HttpError(403, 'MUTATIONS_DISABLED', MUTATIONS_DISABLED_MESSAGE);
+      }
+
       refreshSampleForToday();
 
       if (pathname === '/api/health') {
         if (method !== 'GET') throw methodNotAllowed(['GET']);
-        sendJson(res, 200, { status: 'ok' });
+        sendJson(res, 200, { status: 'ok', mutations: mutationsEnabled(deps.config) ? 'enabled' : 'disabled' });
         return;
       }
 

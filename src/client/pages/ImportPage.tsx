@@ -28,6 +28,8 @@ import { detectFormat, makeHints } from '../../shared/ingest/detect/arbiter';
 import { HEAD_BYTES } from '../../shared/ingest/detect/bytes';
 import { unsupportedTypeMessage } from '../../shared/ingest/messages';
 import { routeFile } from '../ingest/runner';
+import { useMutationsStatus } from '../api/mutationsStatus';
+import { MUTATIONS_DISABLED_MESSAGE } from '../../shared/demoPolicy';
 
 const GUIDE_TABS: ReadonlyArray<readonly [ImportKind, string]> = [
   ['inventory', 'Inventory'],
@@ -358,6 +360,7 @@ export function ImportPage() {
   const [incoming, setIncoming] = useState<IncomingFile | null>(null);
   const [guideTab, setGuideTab] = useState<ImportKind>('inventory');
   const handoffs = useRef(0);
+  const mutations = useMutationsStatus();
 
   function handOver(file: File, kind: ImportKind): void {
     handoffs.current += 1;
@@ -452,6 +455,19 @@ export function ImportPage() {
         </Card>
     </>
   );
+
+  // D1 fail-closed: until the server says writes are enabled (loading, error, missing field, production), no drop zone, file
+  // input, sample file, Undo or Restore: only the notice.
+  if (mutations !== 'enabled') {
+    return (
+      <div className="page">
+        <PageStage title="Data Import" variant="slim" />
+        <div className="page-floor import-floor">
+          <Banner tone="info" title={MUTATIONS_DISABLED_MESSAGE} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">
